@@ -10,6 +10,7 @@ import { Server } from 'socket.io';
 import { connectPostgreSQL } from './db/postgresql.js';
 import { connectMongoDB } from './db/mongodb.js';
 import { connectRedis } from './db/redis.js';
+import { createTables } from './db/schema.js';
 import authRoutes from './routes/auth.js';
 import userRoutes from './routes/users.js';
 import subjectRoutes from './routes/subjects.js';
@@ -81,6 +82,9 @@ const PORT = process.env.PORT || 5000;
 async function startServer() {
   try {
     await connectPostgreSQL();
+    console.log('🔄 Running database migrations...');
+    await createTables();
+    console.log('✅ Database migrations complete');
     await connectMongoDB();
     await connectRedis();
     
