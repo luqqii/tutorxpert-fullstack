@@ -1,0 +1,56 @@
+databases:
+  - name: tutorxpert-pg
+    plan: free
+    databaseName: tutorxpert
+    user: tutorxpert_user
+
+services:
+  - type: redis
+    name: tutorxpert-redis
+    plan: free
+    ipAllowList: [] # Allows internal connections only by default
+
+  - type: web
+    name: tutorxpert-backend
+    env: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tutorxpert-pg
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: tutorxpert-redis
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: AI_SERVICE_URL
+        sync: false
+
+  - type: web
+    name: tutorxpert-ai-service
+    env: python
+    plan: free
+    rootDir: ai-service
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn src.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tutorxpert-pg
+          property: connectionString
+      - key: MONGODB_URI
+        sync: false
